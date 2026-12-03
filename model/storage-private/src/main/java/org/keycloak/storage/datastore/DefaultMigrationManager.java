@@ -93,6 +93,10 @@ public class DefaultMigrationManager implements MigrationManager {
             new MigrateTo26_6_1(),
             new MigrateTo26_6_2(),
             new MigrateTo26_7_0(),
+            // VuNet migrations (999.999.x) run on every Keycloak version change and must stay last.
+            // Add new upstream migrators above this line. Next VuNet version: 999.999.2.
+            new VunetAudienceMapperMigration(),   // 999.999.0
+            new VunetNairobiRedirectMigration(),  // 999.999.1
     };
 
     private final KeycloakSession session;
