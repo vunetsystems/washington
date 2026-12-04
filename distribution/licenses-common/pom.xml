@@ -20,7 +20,7 @@
     <parent>
         <artifactId>keycloak-distribution-parent</artifactId>
         <groupId>org.keycloak</groupId>
-        <version>26.7.7</version>
+        <version>26.7.8</version>
     </parent>
 
     <artifactId>keycloak-distribution-licenses-common</artifactId>
