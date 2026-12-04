@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.jboss.logging.Logger;
+import org.keycloak.Config;
 import org.keycloak.migration.ModelVersion;
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
@@ -15,17 +16,25 @@ import org.keycloak.representations.idm.RealmRepresentation;
 /**
  * Adds missing audience mappers to the VuNet service clients.
  *
- * Existing realms may be missing these mappers because realm.json is not
- * re-imported during upgrades.
+ * Existing realms may be missing these mappers because realm.json is only
+ * imported on a fresh install.
  *
- * Each client in CLIENTS must have two audiences: vusmartmaps and the client
- * itself. If an audience is already present (under any mapper name) it is
+ * Token introspection by a client fails when the client is not in the token's
+ * audience. Each client in CLIENTS must have two audiences in its access tokens:
+ * vusmartmaps and the client itself; each client in PUBLIC_CLIENTS needs only
+ * vusmartmaps. If an audience is already present (under any mapper name) it is
  * skipped; only missing ones are added. Existing mappers are never changed or
- * removed. Runs whenever Keycloak migrates the database (any Keycloak version
- * change, e.g. an upgrade) and on realm import. Safe to run multiple times.
+ * removed.
  *
- * Version 999.999.0 is intentional: it is above every real Keycloak version, so
- * this runs on every version change. Must stay last in DefaultMigrationManager.
+ * Keycloak runs this when the Keycloak version stored in the database differs
+ * from the running image's version, and on realm import. Washington CI bumps the
+ * Keycloak patch version on every release, so it runs on upgrades made through
+ * that release process; an image built without the bump does not run it.
+ * Safe to run multiple times. Errors are not caught here; they propagate to
+ * Keycloak's migration transaction instead of being logged and ignored.
+ *
+ * Version 999.999.0 is intentional: it is above every real Keycloak version.
+ * Must stay last in DefaultMigrationManager.
  */
 public class VunetAudienceMapperMigration implements Migration {
 
@@ -38,17 +47,28 @@ public class VunetAudienceMapperMigration implements Migration {
     private static final String AUDIENCE_CONFIG = "included.client.audience";
     private static final String CUSTOM_AUDIENCE_CONFIG = "included.custom.audience";
     private static final String ACCESS_TOKEN_CLAIM = "access.token.claim";
+    private static final String INTROSPECTION_TOKEN_CLAIM = "introspection.token.claim";
 
     private static final String VUSMARTMAPS_AUDIENCE = "vusmartmaps";
     private static final String VUSMARTMAPS_MAPPER = "vusmartmaps-audience";
     private static final String SELF_MAPPER = "self-audience";
 
-    // Clients that need the vusmartmaps and self audiences. Keep in sync with realm.json.
+    // Cairo and Denver introspect tokens using the vusmartmaps client, so clients whose
+    // tokens reach them need the vusmartmaps audience. Keep both lists in sync with realm.json.
+
+    // Confidential clients: vusmartmaps and their own client id, as configured in realm.json.
+    // For vusmartmaps both audiences are the same, so only one mapper is added.
     private static final List<String> CLIENTS = List.of(
             "nairobi",
             "denver-orchestration",
             "orchestration-service",
-            "omniagent-client");
+            "omniagent-client",
+            "vusmartmaps");
+
+    // Public clients: vusmartmaps only. Keycloak does not allow public clients to call
+    // token introspection, so they never need their own client id as an audience.
+    private static final List<String> PUBLIC_CLIENTS = List.of(
+            "seoul");
 
     @Override
     public ModelVersion getVersion() {
@@ -57,13 +77,7 @@ public class VunetAudienceMapperMigration implements Migration {
 
     @Override
     public void migrate(KeycloakSession session) {
-        try {
-            session.realms().getRealmsStream()
-                    .filter(realm -> !"master".equals(realm.getName()))
-                    .forEach(realm -> migrateRealm(session, realm));
-        } catch (RuntimeException e) {
-            LOG.error("Audience mapper migration failed; will retry on next Keycloak upgrade", e);
-        }
+        session.realms().getRealmsStream().forEach(realm -> migrateRealm(session, realm));
     }
 
     @Override
@@ -73,6 +87,10 @@ public class VunetAudienceMapperMigration implements Migration {
     }
 
     protected void migrateRealm(KeycloakSession session, RealmModel realm) {
+        if (Config.getAdminRealm().equals(realm.getName())) {
+            return;
+        }
+
         RealmModel previousRealm = session.getContext().getRealm();
 
         try {
@@ -88,9 +106,15 @@ public class VunetAudienceMapperMigration implements Migration {
                 addAudienceIfMissing(realm, client, SELF_MAPPER, clientId);
             }
 
-        } catch (RuntimeException e) {
-            LOG.errorf(e, "Audience mapper migration failed for realm '%s'; will retry on next Keycloak upgrade",
-                    realm.getName());
+            for (String clientId : PUBLIC_CLIENTS) {
+                ClientModel client = realm.getClientByClientId(clientId);
+                if (client == null) {
+                    continue;
+                }
+
+                addAudienceIfMissing(realm, client, VUSMARTMAPS_MAPPER, VUSMARTMAPS_AUDIENCE);
+            }
+
         } finally {
             session.getContext().setRealm(previousRealm);
         }
@@ -102,9 +126,11 @@ public class VunetAudienceMapperMigration implements Migration {
             return;
         }
 
-        // Name taken by a mapper with a different audience: leave it for a person to review.
+        // Name taken by a mapper with a different audience: leave it for a person to fix.
         if (client.getProtocolMapperByName(PROTOCOL, mapperName) != null) {
-            LOG.warnf("Realm '%s': client '%s' has mapper '%s' without audience '%s'; not changed",
+            LOG.errorf("Realm '%s': client '%s' has mapper '%s' without audience '%s'; not changed. "
+                            + "The audience was not added, so token introspection for this client "
+                            + "may fail until the mapper is fixed.",
                     realm.getName(), client.getClientId(), mapperName, audience);
             return;
         }
@@ -117,7 +143,9 @@ public class VunetAudienceMapperMigration implements Migration {
 
     // Same rules as AudienceProtocolMapper: the audience comes from included.client.audience,
     // falling back to included.custom.audience, and it reaches the access token only when
-    // access.token.claim is "true".
+    // access.token.claim is "true". The introspection audience check reads the access token;
+    // introspection.token.claim only controls what the introspection response shows.
+    // Only the client's own mappers are checked, not mappers in client scopes.
     private static boolean hasAudience(ClientModel client, String audience) {
         return client.getProtocolMappersStream()
                 .filter(m -> AUDIENCE_MAPPER.equals(m.getProtocolMapper()) && m.getConfig() != null)
@@ -136,6 +164,7 @@ public class VunetAudienceMapperMigration implements Migration {
         config.put(AUDIENCE_CONFIG, audience);
         config.put("id.token.claim", "false");
         config.put(ACCESS_TOKEN_CLAIM, "true");
+        config.put(INTROSPECTION_TOKEN_CLAIM, "true");
 
         ProtocolMapperModel model = new ProtocolMapperModel();
         model.setName(name);
