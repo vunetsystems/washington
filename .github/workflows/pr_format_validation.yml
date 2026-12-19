@@ -63,7 +63,7 @@ jobs:
           PR_TITLE="${{ github.event.pull_request.title }}"
           echo "Validating PR Title: $PR_TITLE"
 
-          JIRA_REGEX="(VUQA-[0-9]+|NCS-[0-9]+|CCBD-[0-9]+)"
+          JIRA_REGEX="(VUQA-[0-9]+|NCS-[0-9]+|CCBD-[0-9]+|DVSECOPS-[0-9]+)"
 
           if [[ "$PR_TITLE" =~ $JIRA_REGEX ]]; then
             echo "PR Title is valid."
