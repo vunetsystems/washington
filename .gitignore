@@ -93,6 +93,10 @@ quarkus/data/*.db
 # SDKMAM environment file
 .sdkmanrc
 
+# vscode and related files
+.vscode
+.devcontainer
+
 # JENV
 .java-version
 
