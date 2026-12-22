@@ -106,5 +106,7 @@
     "class" : "org.keycloak.migration.migrators.MigrateTo22_0_0"
   }, {
     "class" : "org.keycloak.migration.migrators.VunetAudienceMapperMigration"
+  }, {
+    "class" : "org.keycloak.migration.migrators.VunetNairobiRedirectMigration"
   } ]
 }
