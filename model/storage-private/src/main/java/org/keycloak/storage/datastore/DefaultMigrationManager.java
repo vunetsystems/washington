@@ -77,6 +77,7 @@ import org.keycloak.migration.migrators.MigrateTo8_0_2;
 import org.keycloak.migration.migrators.MigrateTo9_0_0;
 import org.keycloak.migration.migrators.MigrateTo9_0_4;
 import org.keycloak.migration.migrators.Migration;
+import org.keycloak.migration.migrators.VunetAdminApiScopeMigration;
 import org.keycloak.migration.migrators.VunetAudienceMapperMigration;
 import org.keycloak.migration.migrators.VunetNairobiRedirectMigration;
 import org.keycloak.models.Constants;
@@ -154,9 +155,10 @@ public class DefaultMigrationManager implements MigrationManager {
             // They run when Version.VERSION changes, which relies on CI bumping the Keycloak patch
             // version on every release.
             // Because 999.999.x is above every real Keycloak version, the "already migrated to newer
-            // version" downgrade warning below is no longer reached. Next VuNet version: 999.999.2.
+            // version" downgrade warning below is no longer reached. Next VuNet version: 999.999.3.
             new VunetAudienceMapperMigration(),   // 999.999.0
             new VunetNairobiRedirectMigration(),  // 999.999.1
+            new VunetAdminApiScopeMigration(),    // 999.999.2
     };
 
     private final KeycloakSession session;
