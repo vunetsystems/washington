@@ -104,5 +104,7 @@
     "class" : "org.keycloak.migration.migrators.MigrateTo26_3_0"
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo22_0_0"
+  }, {
+    "class" : "org.keycloak.migration.migrators.VunetAudienceMapperMigration"
   } ]
 }
