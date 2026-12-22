@@ -23,6 +23,8 @@
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo25_0_0"
   }, {
+    "class" : "org.keycloak.migration.migrators.MigrateTo25_0_13"
+  }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo1_5_0"
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo1_3_0"
