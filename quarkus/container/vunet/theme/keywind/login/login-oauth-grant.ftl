@@ -48,7 +48,7 @@
       </h3>
     </#if>
     <@form.kw action=url.oauthAction method="post">
-      <input name="code" type="hidden" value="${oauth.code}">
+      <input name="session_code" type="hidden" value="${oauth.code}">
       <@buttonGroup.kw>
         <@button.kw color="primary" name="accept" type="submit">
           ${msg("doYes")}
