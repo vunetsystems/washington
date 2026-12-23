@@ -45,16 +45,17 @@ RUN set -euo pipefail && \
     echo "=== Extracted Marauder plugins ===" && \
     ls -lh /vunet/plugins/
 
-FROM registry.access.redhat.com/ubi10/ubi
+# Minimal runtime root filesystem (same approach as upstream Keycloak): only the
+# JDK, locale, findutils and the fonts needed by the offline CAPTCHA.
+ADD ubi-null.sh /tmp/
+RUN bash /tmp/ubi-null.sh java-21-openjdk-headless glibc-langpack-en findutils \
+    fontconfig dejavu-sans-fonts freetype google-droid-sans-fonts
+
+FROM registry.access.redhat.com/ubi10/ubi-micro
 
 ENV LANG en_US.UTF-8
 
-RUN dnf install -y \
-    fontconfig \
-    dejavu-sans-fonts \
-    freetype google-droid-sans-fonts \
-    java-21-openjdk-headless glibc-langpack-en findutils \
-    && dnf clean all
+COPY --from=ubi-full-build /tmp/null/rootfs/ /
 
 LABEL org.opencontainers.image.source https://github.com/vunetsystems/washington
 
