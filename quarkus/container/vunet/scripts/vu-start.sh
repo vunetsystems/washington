@@ -34,6 +34,25 @@ for name in KC_DB_USERNAME KC_DB_PASSWORD KC_BOOTSTRAP_ADMIN_USERNAME KC_BOOTSTR
   load "$name"
 done
 
+# a value nobody knows: fills a placeholder of the realm file for which no file is given
+random_value() {
+  LC_ALL=C tr -dc A-Za-z0-9 < <(head -c 4096 /dev/urandom) | cut -c1-43
+}
+
+# The set-up client of a new site is switched on only while its secret is given. The chart mounts it as an
+# optional volume: once the site is claimed the file is gone, and the server still starts.
+if [ -n "${OIDC_SETUP_CLIENT_SECRET_FILE:-}" ] && [ ! -e "$OIDC_SETUP_CLIENT_SECRET_FILE" ]; then
+  unset OIDC_SETUP_CLIENT_SECRET_FILE OIDC_SETUP_CLIENT_SECRET
+fi
+load OIDC_SETUP_CLIENT_SECRET
+if [ -n "${OIDC_SETUP_CLIENT_SECRET:-}" ]; then
+  export VU_OIDC_SETUP_ENABLED=true
+else
+  export VU_OIDC_SETUP_ENABLED=false
+  OIDC_SETUP_CLIENT_SECRET=$(random_value)
+  export OIDC_SETUP_CLIENT_SECRET
+fi
+
 # the key pair is read by the sign-in form itself; a missing file is refused here, before the server starts
 for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
   path_var="${name}_FILE"

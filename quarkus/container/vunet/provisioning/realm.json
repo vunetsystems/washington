@@ -524,6 +524,16 @@
       },
       "notBefore": 0,
       "groups": []
+    },
+    {
+      "username": "service-account-oidc-setup",
+      "enabled": true,
+      "serviceAccountClientId": "oidc-setup",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ],
   "scopeMappings": [
@@ -1937,6 +1947,25 @@
         "offline_access",
         "microprofile-jwt"
       ]
+    },
+    {
+      "clientId": "oidc-setup",
+      "name": "Set-up client of a site that has no administrator yet",
+      "enabled": "${VU_OIDC_SETUP_ENABLED}",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OIDC_SETUP_CLIENT_SECRET}",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "roles"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "clientScopes": [
