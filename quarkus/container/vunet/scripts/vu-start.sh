@@ -39,8 +39,10 @@ random_value() {
   LC_ALL=C tr -dc A-Za-z0-9 < <(head -c 4096 /dev/urandom) | cut -c1-43
 }
 
-# The set-up client of a new site is switched on only while its secret is given. The chart mounts it as an
-# optional volume: once the site is claimed the file is gone, and the server still starts.
+# The set-up client of a new site makes its first administrator. The chart mounts its secret as an optional volume:
+# once the site is claimed the file is gone, and the server still starts. The realm file decides only at the first
+# import, so the sign-in form plug-in (marauder, SetupClient) disables the client at each start that has no secret. Until
+# that restart the store job vs-apply-keycloak closes it.
 if [ -n "${OIDC_SETUP_CLIENT_SECRET_FILE:-}" ] && [ ! -e "$OIDC_SETUP_CLIENT_SECRET_FILE" ]; then
   unset OIDC_SETUP_CLIENT_SECRET_FILE OIDC_SETUP_CLIENT_SECRET
 fi
@@ -59,6 +61,7 @@ for name in OIDC_CAIRO_CLIENT_SECRET OIDC_DENVER_ORCHESTRATION_CLIENT_SECRET OID
             OIDC_ORCHESTRATOR_CLIENT_SECRET OIDC_OMNIAGENT_SERVICE_CLIENT_SECRET; do
   load "$name"
   if [ -z "${!name:-}" ]; then
+    echo "WARN secretfile: no value given for $name: a random one is used if the realm is imported at this start" >&2
     value=$(random_value)
     export "$name=$value"
   fi
