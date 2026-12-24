@@ -20,9 +20,11 @@
 #
 # Started as before: ENTRYPOINT kc.sh (/bin/sh = bash), the chart's arguments (start-dev --import-realm) and
 # JAVA_OPTS_APPEND; JAVA_HOME is the profile's /opt/java. UID 1000, ports 8080, 8443 and 9000.
-ARG PROFILE_NAME
-ARG PROFILE_DIGEST=
-ARG TOOLS_IMAGE
+# offshore-ss · 2026-12-23 · DVSECOPS-74 S7.4: profile and tools pinned to the published vu-base-* 10.3-20261223; the release
+# workflows pass neither (Prior: no default, the flow passed them).
+ARG PROFILE_NAME=ghcr.io/vunetsystems/vu-base-jvm-identity:10.3-20261223
+ARG PROFILE_DIGEST=sha256:88fde78801037fae649985c8c7791df92895c82d50c4f9bc8b154ba4d2df94c9
+ARG TOOLS_IMAGE=ghcr.io/vunetsystems/vu-base-tools:10.3-20261223@sha256:71339041807195cc98841536f287605af5126f65d16df2a641c0a1d88904042c
 ARG UBI_BUILDER=registry.access.redhat.com/ubi10/ubi:10.3-1796092025@sha256:ac0dfc55048609de3659a310b79205c0252588a85e0e43cf5a39d4a59bee7a40
 
 FROM ${PROFILE_NAME}${PROFILE_DIGEST:+@}${PROFILE_DIGEST} AS profile
