@@ -53,6 +53,18 @@ else
   export OIDC_SETUP_CLIENT_SECRET
 fi
 
+# Client secrets of the realm file: the vault's value from its file. Keycloak reads the placeholders only when
+# it imports the realm for the first time. A client for which nothing is given gets a value nobody knows.
+for name in OIDC_CAIRO_CLIENT_SECRET OIDC_DENVER_ORCHESTRATION_CLIENT_SECRET OIDC_NAIROBI_CLIENT_SECRET \
+            OIDC_ORCHESTRATOR_CLIENT_SECRET OIDC_OMNIAGENT_SERVICE_CLIENT_SECRET; do
+  load "$name"
+  if [ -z "${!name:-}" ]; then
+    value=$(random_value)
+    export "$name=$value"
+  fi
+done
+unset value
+
 # the key pair is read by the sign-in form itself; a missing file is refused here, before the server starts
 for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
   path_var="${name}_FILE"
