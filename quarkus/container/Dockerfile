@@ -18,8 +18,9 @@
 # (DVSECOPS-74, Set 7 Session 4) sets them, with PROFILE_DIGEST, to the published images. Until then a build names a
 # local profile (the devtool flow washington-keycloak-fork passes vu-base-jvm-identity:<tag>, PROFILE_DIGEST empty).
 #
-# Started as before: ENTRYPOINT kc.sh (/bin/sh = bash), the chart's arguments (start-dev --import-realm) and
-# JAVA_OPTS_APPEND; JAVA_HOME is the profile's /opt/java. UID 1000, ports 8080, 8443 and 9000.
+# Started as before: the ENTRYPOINT vu-start.sh reads the secrets that come as files (<NAME>_FILE) and runs kc.sh
+# with the chart's arguments (start-dev --import-realm); JAVA_OPTS_APPEND applies;
+# JAVA_HOME is the profile's /opt/java. UID 1000, ports 8080, 8443 and 9000.
 ARG PROFILE_NAME
 ARG PROFILE_DIGEST=
 ARG TOOLS_IMAGE
@@ -53,6 +54,7 @@ RUN set -eu; \
     mkdir -p /vunet/plugins && tar -xzf /tmp/marauder-plugins.tar.gz -C /vunet/plugins; \
     mkdir -p /opt/keycloak/data/import; \
     cp /vunet/provisioning/realm.json /opt/keycloak/data/import/realm.json; \
+    cp /vunet/scripts/vu-start.sh /opt/keycloak/bin/vu-start.sh; chmod 0755 /opt/keycloak/bin/vu-start.sh; \
     cp /vunet/dist/vsmaps-extensions.jar /opt/keycloak/providers/vsmaps-extensions.jar; \
     cp -r /vunet/plugins/. /opt/keycloak/providers/; \
     cp -r /vunet/theme/. /opt/keycloak/themes/; \
@@ -97,7 +99,7 @@ ENV LANG=en_US.UTF-8 \
 USER 1000:1000
 RUN ["/opt/keycloak/bin/kc.sh", "build"]
 
-# ── final: the profile, the layer, the augmented server tree; UID 1000, kc.sh as before ──
+# ── final: the profile, the layer, the augmented server tree; UID 1000, kc.sh through vu-start.sh ──
 FROM profile
 COPY --from=layer /layer/ /
 COPY --from=augment --chown=1000:0 /opt/keycloak/ /opt/keycloak/
@@ -127,4 +129,4 @@ LABEL org.opencontainers.image.title="${IMAGE_TITLE}" \
 EXPOSE 8080 8443 9000
 USER 1000:1000
 # replaces the profile's java -version (and its CMD); the chart passes the arguments
-ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+ENTRYPOINT ["/opt/keycloak/bin/vu-start.sh"]
