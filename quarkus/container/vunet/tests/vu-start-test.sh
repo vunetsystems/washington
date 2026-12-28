@@ -35,6 +35,13 @@ refused "a missing file stops the start" 'secretfile: KC_DB_PASSWORD: file missi
 refused "an empty file stops the start" 'secretfile: KC_DB_USERNAME: empty' KC_DB_USERNAME_FILE="$tmp/empty"
 refused "a directory is no secret file" 'secretfile: KC_DB_PASSWORD: file missing' KC_DB_PASSWORD_FILE="$tmp"
 refused "a missing key file stops the start" 'secretfile: PASSWORD_PRIVATE_RSA_KEY: file missing' PASSWORD_PRIVATE_RSA_KEY_FILE="$tmp/none"
+# the key pair: every line of the content goes on as the variable, the file's name stays
+for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
+  a=$(rnd); b=$(rnd); printf '%s\n%s\n' "$a" "$b" > "$tmp/$name"
+  if run "${name}_FILE=$tmp/$name" && [ "$(grep -A1 "^$name=" "$tmp/env")" = "$name=$a"$'\n'"$b" ] \
+     && [ "$(got "${name}_FILE")" = "$tmp/$name" ] && ! grep -qF -e "$a" -e "$b" "$tmp/out"; then
+    ok "the key goes on as variable and file ($name)"; else bad "the key goes on as variable and file ($name)"; fi
+done
 v=$(rnd); printf '%s' "$v" > "$tmp/setup"
 if run OIDC_SETUP_CLIENT_SECRET_FILE="$tmp/setup" && [ "$(got VU_OIDC_SETUP_ENABLED)" = true ] \
    && [ "$(got OIDC_SETUP_CLIENT_SECRET)" = "$v" ]; then ok "the set-up client is on with its file"; else bad "the set-up client is on with its file"; fi

@@ -68,10 +68,14 @@ for name in OIDC_CAIRO_CLIENT_SECRET OIDC_DENVER_ORCHESTRATION_CLIENT_SECRET OID
 done
 unset value
 
-# the key pair is read by the sign-in form itself; a missing file is refused here, before the server starts
+# The key pair of the sign-in form: a missing file is refused here, before the server starts. The content goes on as the
+# variable, which is all that the form plug-in up to v1.0.7 reads; the file's name stays, a later plug-in reads the file.
 for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
   path_var="${name}_FILE"
-  if [ -n "${!path_var:-}" ]; then read_file "$name"; fi
+  if [ -n "${!path_var:-}" ]; then
+    read_file "$name"
+    export "$name=$VALUE"
+  fi
 done
 unset VALUE
 
