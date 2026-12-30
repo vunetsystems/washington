@@ -23,6 +23,10 @@
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo25_0_0"
   }, {
+    "class" : "org.keycloak.migration.migrators.MigrateTo25_0_13"
+  }, {
+    "class" : "org.keycloak.migration.migrators.MigrateTo25_1_2"
+  }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo1_5_0"
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo1_3_0"
@@ -100,5 +104,9 @@
     "class" : "org.keycloak.migration.migrators.MigrateTo26_3_0"
   }, {
     "class" : "org.keycloak.migration.migrators.MigrateTo22_0_0"
+  }, {
+    "class" : "org.keycloak.migration.migrators.VunetAudienceMapperMigration"
+  }, {
+    "class" : "org.keycloak.migration.migrators.VunetNairobiRedirectMigration"
   } ]
 }

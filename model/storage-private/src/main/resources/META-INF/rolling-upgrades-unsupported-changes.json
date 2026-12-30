@@ -2,5 +2,7 @@
   "changeSets" : [ ],
   "migrations" : [ {
     "class" : "org.keycloak.migration.migrators.MigrateTo26_8_2"
+  }, {
+    "class" : "org.keycloak.migration.migrators.VunetAdminApiScopeMigration"
   } ]
 }

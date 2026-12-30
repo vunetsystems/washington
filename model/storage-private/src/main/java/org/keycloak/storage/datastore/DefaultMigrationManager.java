@@ -43,6 +43,8 @@ import org.keycloak.migration.migrators.MigrateTo23_0_0;
 import org.keycloak.migration.migrators.MigrateTo24_0_0;
 import org.keycloak.migration.migrators.MigrateTo24_0_3;
 import org.keycloak.migration.migrators.MigrateTo25_0_0;
+import org.keycloak.migration.migrators.MigrateTo25_0_13;
+import org.keycloak.migration.migrators.MigrateTo25_1_2;
 import org.keycloak.migration.migrators.MigrateTo26_0_0;
 import org.keycloak.migration.migrators.MigrateTo26_1_0;
 import org.keycloak.migration.migrators.MigrateTo26_2_0;
@@ -75,6 +77,9 @@ import org.keycloak.migration.migrators.MigrateTo8_0_2;
 import org.keycloak.migration.migrators.MigrateTo9_0_0;
 import org.keycloak.migration.migrators.MigrateTo9_0_4;
 import org.keycloak.migration.migrators.Migration;
+import org.keycloak.migration.migrators.VunetAdminApiScopeMigration;
+import org.keycloak.migration.migrators.VunetAudienceMapperMigration;
+import org.keycloak.migration.migrators.VunetNairobiRedirectMigration;
 import org.keycloak.models.Constants;
 import org.keycloak.models.DeploymentStateProvider;
 import org.keycloak.models.KeycloakSession;
@@ -132,6 +137,8 @@ public class DefaultMigrationManager implements MigrationManager {
             new MigrateTo24_0_0(),
             new MigrateTo24_0_3(),
             new MigrateTo25_0_0(),
+            new MigrateTo25_0_13(),
+            new MigrateTo25_1_2(),
             new MigrateTo26_0_0(),
             new MigrateTo26_1_0(),
             new MigrateTo26_2_0(),
@@ -144,6 +151,14 @@ public class DefaultMigrationManager implements MigrationManager {
             new MigrateTo26_8_0(),
             new MigrateTo26_8_2(),
             new MigrateTo26_8_3(),
+            // VuNet migrations (999.999.x) must stay last. Add new upstream migrators above this line.
+            // They run when Version.VERSION changes, which relies on CI bumping the Keycloak patch
+            // version on every release.
+            // Because 999.999.x is above every real Keycloak version, the "already migrated to newer
+            // version" downgrade warning below is no longer reached. Next VuNet version: 999.999.3.
+            new VunetAudienceMapperMigration(),   // 999.999.0
+            new VunetNairobiRedirectMigration(),  // 999.999.1
+            new VunetAdminApiScopeMigration(),    // 999.999.2
     };
 
     private final KeycloakSession session;

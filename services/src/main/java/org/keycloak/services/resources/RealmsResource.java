@@ -290,6 +290,13 @@ public class RealmsResource {
         throw new NotFoundException();
     }
 
+
+    @Path("{realm}/recaptcha-gen")
+    public Object getRecaptchaResource(@PathParam("realm") String realm) {
+        resolveRealmAndUpdateSession(realm);
+        return new RecaptchaResource(session);
+    }
+
     private void checkSsl(RealmModel realm) {
         checkSsl(session, realm);
     }
