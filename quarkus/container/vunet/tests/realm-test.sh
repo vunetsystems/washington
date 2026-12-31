@@ -19,4 +19,10 @@ check "no password or hash is shipped" \
 check "no private key or key material is shipped" \
   'paths(strings) as $p | select($p[-1] == "privateKey" or $p[0] == "components" and $p[-2] == "secret"
    or (getpath($p) | test("-----BEGIN [A-Z ]*PRIVATE KEY"))) | $p | map(tostring) | join(".")'
+check "the set-up client is off unless its secret is given, and may only manage users" \
+  '([.clients[] | select(.clientId == "oidc-setup" and .enabled == "${VU_OIDC_SETUP_ENABLED}"
+      and .secret == "${OIDC_SETUP_CLIENT_SECRET}" and .publicClient == false and .standardFlowEnabled == false
+      and .directAccessGrantsEnabled == false)] | if length == 1 then empty else "$.clients[oidc-setup]" end),
+   ([.users[] | select(.serviceAccountClientId == "oidc-setup") | .clientRoles]
+      | if . == [{"realm-management": ["manage-users"]}] then empty else "$.users[oidc-setup]" end)'
 exit $fail

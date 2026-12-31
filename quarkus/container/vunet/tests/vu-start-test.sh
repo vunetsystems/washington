@@ -35,4 +35,13 @@ refused "a missing file stops the start" 'secretfile: KC_DB_PASSWORD: file missi
 refused "an empty file stops the start" 'secretfile: KC_DB_USERNAME: empty' KC_DB_USERNAME_FILE="$tmp/empty"
 refused "a directory is no secret file" 'secretfile: KC_DB_PASSWORD: file missing' KC_DB_PASSWORD_FILE="$tmp"
 refused "a missing key file stops the start" 'secretfile: PASSWORD_PRIVATE_RSA_KEY: file missing' PASSWORD_PRIVATE_RSA_KEY_FILE="$tmp/none"
+v=$(rnd); printf '%s' "$v" > "$tmp/setup"
+if run OIDC_SETUP_CLIENT_SECRET_FILE="$tmp/setup" && [ "$(got VU_OIDC_SETUP_ENABLED)" = true ] \
+   && [ "$(got OIDC_SETUP_CLIENT_SECRET)" = "$v" ]; then ok "the set-up client is on with its file"; else bad "the set-up client is on with its file"; fi
+for given in "UNUSED=1" "OIDC_SETUP_CLIENT_SECRET_FILE=$tmp/none"; do
+  if run "$given" && [ "$(got VU_OIDC_SETUP_ENABLED)" = false ] && first=$(got OIDC_SETUP_CLIENT_SECRET) && [ ${#first} = 43 ] \
+     && run "$given" && [ "$(got OIDC_SETUP_CLIENT_SECRET)" != "$first" ]; then
+    ok "the set-up client is off and its secret random (${given%%=*})"; else bad "the set-up client is off and its secret random (${given%%=*})"; fi
+done
+refused "an empty set-up secret stops the start" 'secretfile: OIDC_SETUP_CLIENT_SECRET: empty' OIDC_SETUP_CLIENT_SECRET_FILE="$tmp/empty"
 exit $fail
