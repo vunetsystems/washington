@@ -25,4 +25,7 @@ check "the set-up client is off unless its secret is given, and may only manage 
       and .directAccessGrantsEnabled == false)] | if length == 1 then empty else "$.clients[oidc-setup]" end),
    ([.users[] | select(.serviceAccountClientId == "oidc-setup") | .clientRoles]
       | if . == [{"realm-management": ["manage-users"]}] then empty else "$.users[oidc-setup]" end)'
+check "no client secret is shipped, only placeholders" \
+  '.clients | to_entries[] | select(.value.secret != null and (.value.secret | test("^\\$\\{[A-Z_]+\\}$") | not))
+   | "$.clients[\(.key)].secret"'
 exit $fail

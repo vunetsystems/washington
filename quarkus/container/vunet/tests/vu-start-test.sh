@@ -44,4 +44,14 @@ for given in "UNUSED=1" "OIDC_SETUP_CLIENT_SECRET_FILE=$tmp/none"; do
     ok "the set-up client is off and its secret random (${given%%=*})"; else bad "the set-up client is off and its secret random (${given%%=*})"; fi
 done
 refused "an empty set-up secret stops the start" 'secretfile: OIDC_SETUP_CLIENT_SECRET: empty' OIDC_SETUP_CLIENT_SECRET_FILE="$tmp/empty"
+v=$(rnd); printf '%s\n' "$v" > "$tmp/oidc"
+if run OIDC_NAIROBI_CLIENT_SECRET_FILE="$tmp/oidc" && [ "$(got OIDC_NAIROBI_CLIENT_SECRET)" = "$v" ] \
+   && other=$(got OIDC_CAIRO_CLIENT_SECRET) && [ ${#other} = 43 ] && [ "$other" != "$v" ] && ! grep -qF "$v" "$tmp/out" \
+   && run && [ "$(got OIDC_CAIRO_CLIENT_SECRET)" != "$other" ]; then
+  ok "a client secret comes from its file, else it is random"; else bad "a client secret comes from its file, else it is random"; fi
+refused "a missing client secret file stops the start" 'secretfile: OIDC_CAIRO_CLIENT_SECRET: file missing' OIDC_CAIRO_CLIENT_SECRET_FILE="$tmp/none"
+# every placeholder of a secret in the realm file is filled by the start script
+placeholders=$(jq -r '.clients[].secret // empty' "$here/../provisioning/realm.json" | tr -d '${}')
+if run && [ -n "$placeholders" ] && for p in $placeholders; do [ -n "$(got "$p")" ] || exit 1; done; then
+  ok "no placeholder of the realm file is left unfilled"; else bad "no placeholder of the realm file is left unfilled"; fi
 exit $fail
