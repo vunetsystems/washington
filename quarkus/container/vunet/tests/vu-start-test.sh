@@ -1,0 +1,38 @@
+#!/bin/bash
+# Tests of the image's start script, with random values and a stand-in for kc.sh.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+start=${1:-$here/../scripts/vu-start.sh}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+rnd() { LC_ALL=C tr -dc A-Za-z0-9 < <(head -c 4096 /dev/urandom) | cut -c1-43; }
+fail=0
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fail=1; }
+# the stand-in writes its environment and arguments to a file
+printf '#!/bin/bash\nenv > "%s/env"\nprintf "%%s\\n" "$@" > "%s/args"\n' "$tmp" "$tmp" > "$tmp/kc"
+chmod +x "$tmp/kc"
+run() { env -i PATH="$PATH" KC_SCRIPT="$tmp/kc" "$@" bash "$start" start-dev --import-realm >"$tmp/out" 2>&1; }
+got() { sed -n "s/^$1=//p" "$tmp/env"; }
+
+v=$(rnd); printf '%s\n' "$v" > "$tmp/pw"
+if run KC_DB_PASSWORD_FILE="$tmp/pw" KC_DB_PASSWORD="$(rnd)" && [ "$(got KC_DB_PASSWORD)" = "$v" ] \
+   && ! grep -q KC_DB_PASSWORD_FILE "$tmp/env" && ! grep -qF "$v" "$tmp/out" \
+   && [ "$(tr '\n' ' ' < "$tmp/args")" = "start-dev --import-realm " ]; then ok "a file is read and wins"; else bad "a file is read and wins"; fi
+
+v=$(rnd)
+if run KEYCLOAK_ADMIN_PASSWORD="$v" && [ "$(got KEYCLOAK_ADMIN_PASSWORD)" = "$v" ] \
+   && grep -q 'secretfile: env source name=KEYCLOAK_ADMIN_PASSWORD' "$tmp/out" && ! grep -qF "$v" "$tmp/out"; then
+  ok "the variable of an older chart is kept"; else bad "the variable of an older chart is kept"; fi
+
+refused() { # label, expected text, variables...
+  local label=$1 text=$2 rc=0; shift 2; rm -f "$tmp/env"
+  run "$@" || rc=$?
+  if [ $rc = 78 ] && grep -q "$text" "$tmp/out" && [ ! -e "$tmp/env" ]; then ok "$label"; else bad "$label (rc=$rc)"; fi
+}
+: > "$tmp/empty"
+refused "a missing file stops the start" 'secretfile: KC_DB_PASSWORD: file missing' KC_DB_PASSWORD_FILE="$tmp/none" KC_DB_PASSWORD="$(rnd)"
+refused "an empty file stops the start" 'secretfile: KC_DB_USERNAME: empty' KC_DB_USERNAME_FILE="$tmp/empty"
+refused "a directory is no secret file" 'secretfile: KC_DB_PASSWORD: file missing' KC_DB_PASSWORD_FILE="$tmp"
+refused "a missing key file stops the start" 'secretfile: PASSWORD_PRIVATE_RSA_KEY: file missing' PASSWORD_PRIVATE_RSA_KEY_FILE="$tmp/none"
+exit $fail

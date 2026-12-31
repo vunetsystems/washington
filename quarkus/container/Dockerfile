@@ -17,8 +17,9 @@
 # Without build arguments PROFILE_NAME, PROFILE_DIGEST and TOOLS_IMAGE are the published base images below. A build can
 # name a local profile (the devtool flow washington-keycloak-fork passes vu-base-jvm-identity:<tag>, PROFILE_DIGEST empty).
 #
-# Started as before: ENTRYPOINT kc.sh (/bin/sh = bash), the chart's arguments (start-dev --import-realm) and
-# JAVA_OPTS_APPEND; JAVA_HOME is the profile's /opt/java. UID 1000, ports 8080, 8443 and 9000.
+# Started as before: the ENTRYPOINT vu-start.sh reads the secrets that come as files (<NAME>_FILE) and runs kc.sh
+# with the chart's arguments (start-dev --import-realm); JAVA_OPTS_APPEND applies;
+# JAVA_HOME is the profile's /opt/java. UID 1000, ports 8080, 8443 and 9000.
 # offshore-ss · 2026-12-23 · DVSECOPS-74 S7.4: profile and tools pinned to the published vu-base-* 10.3-20261223; the release
 # workflows pass neither (Prior: no default, the flow passed them).
 # offshore-ss · 2026-12-31 · DVSECOPS-74 S7.4: the same image on release/3.2's Keycloak 26.8 line. Prior: the runtime was put
@@ -56,6 +57,7 @@ RUN set -eu; \
     mkdir -p /vunet/plugins && tar -xzf /tmp/marauder-plugins.tar.gz -C /vunet/plugins; \
     mkdir -p /opt/keycloak/data/import; \
     cp /vunet/provisioning/realm.json /opt/keycloak/data/import/realm.json; \
+    cp /vunet/scripts/vu-start.sh /opt/keycloak/bin/vu-start.sh; chmod 0755 /opt/keycloak/bin/vu-start.sh; \
     cp /vunet/dist/vsmaps-extensions.jar /opt/keycloak/providers/vsmaps-extensions.jar; \
     cp -r /vunet/plugins/. /opt/keycloak/providers/; \
     cp -r /vunet/theme/. /opt/keycloak/themes/; \
@@ -100,7 +102,7 @@ ENV LANG=en_US.UTF-8 \
 USER 1000:1000
 RUN ["/opt/keycloak/bin/kc.sh", "build"]
 
-# ── final: the profile, the layer, the augmented server tree; UID 1000, kc.sh as before ──
+# ── final: the profile, the layer, the augmented server tree; UID 1000, kc.sh through vu-start.sh ──
 FROM profile
 COPY --from=layer /layer/ /
 COPY --from=augment --chown=1000:0 /opt/keycloak/ /opt/keycloak/
@@ -130,4 +132,4 @@ LABEL org.opencontainers.image.title="${IMAGE_TITLE}" \
 EXPOSE 8080 8443 9000
 USER 1000:1000
 # replaces the profile's java -version (and its CMD); the chart passes the arguments
-ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+ENTRYPOINT ["/opt/keycloak/bin/vu-start.sh"]
