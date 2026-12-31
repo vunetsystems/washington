@@ -1963,6 +1963,7 @@
       "protocol": "openid-connect",
       "fullScopeAllowed": true,
       "defaultClientScopes": [
+        "kc-admin-api",
         "web-origins",
         "roles"
       ],

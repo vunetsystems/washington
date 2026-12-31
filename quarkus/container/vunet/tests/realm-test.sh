@@ -22,7 +22,8 @@ check "no private key or key material is shipped" \
 check "the set-up client is off unless its secret is given, and may only manage users" \
   '([.clients[] | select(.clientId == "oidc-setup" and .enabled == "${VU_OIDC_SETUP_ENABLED}"
       and .secret == "${OIDC_SETUP_CLIENT_SECRET}" and .publicClient == false and .standardFlowEnabled == false
-      and .directAccessGrantsEnabled == false)] | if length == 1 then empty else "$.clients[oidc-setup]" end),
+      and .directAccessGrantsEnabled == false
+      and (.defaultClientScopes | index("kc-admin-api")) != null)] | if length == 1 then empty else "$.clients[oidc-setup]" end),
    ([.users[] | select(.serviceAccountClientId == "oidc-setup") | .clientRoles]
       | if . == [{"realm-management": ["manage-users"]}] then empty else "$.users[oidc-setup]" end)'
 check "no client secret is shipped, only placeholders" \
