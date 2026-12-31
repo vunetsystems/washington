@@ -49,6 +49,10 @@ if run OIDC_NAIROBI_CLIENT_SECRET_FILE="$tmp/oidc" && [ "$(got OIDC_NAIROBI_CLIE
    && other=$(got OIDC_CAIRO_CLIENT_SECRET) && [ ${#other} = 43 ] && [ "$other" != "$v" ] && ! grep -qF "$v" "$tmp/out" \
    && run && [ "$(got OIDC_CAIRO_CLIENT_SECRET)" != "$other" ]; then
   ok "a client secret comes from its file, else it is random"; else bad "a client secret comes from its file, else it is random"; fi
+if run OIDC_NAIROBI_CLIENT_SECRET_FILE="$tmp/oidc" && grep -q 'no value given for OIDC_CAIRO_CLIENT_SECRET:' "$tmp/out" \
+   && [ "$(grep -c 'no value given for' "$tmp/out")" = 4 ] && ! grep -q 'no value given for OIDC_NAIROBI' "$tmp/out" \
+   && ! grep -qF "$(got OIDC_CAIRO_CLIENT_SECRET)" "$tmp/out"; then
+  ok "a client without a value is named in the log"; else bad "a client without a value is named in the log"; fi
 refused "a missing client secret file stops the start" 'secretfile: OIDC_CAIRO_CLIENT_SECRET: file missing' OIDC_CAIRO_CLIENT_SECRET_FILE="$tmp/none"
 # every placeholder of a secret in the realm file is filled by the start script
 placeholders=$(jq -r '.clients[].secret // empty' "$here/../provisioning/realm.json" | tr -d '${}')
