@@ -1,0 +1,6 @@
+# The build context of quarkus/container/Dockerfile (DVSECOPS-74): only what the image is built from.
+*
+!keycloak-*.tar.gz
+!marauder-plugins.tar.gz
+!vunet/
+**/.DS_Store
