@@ -510,49 +510,6 @@
       "groups": []
     },
     {
-      "username": "vunetadmin",
-      "createdTimestamp": 1684205042725,
-      "credentials": [
-        {
-          "value": "Qwerty@123",
-          "temporary": false,
-          "type": "password"
-        }
-      ],
-      "email": "admin@vunetsystems.com",
-      "emailVerified": false,
-      "enabled": true,
-      "firstName": "Admin",
-      "realmRoles": ["admin", "offline_access"],
-      "totp": false,
-      "attributes": {
-        "tenant_id": "1"
-      }
-    },
-    {
-      "username": "guest",
-      "createdTimestamp": 1684205042725,
-      "credentials": [
-        {
-          "value": "Welcome@123",
-          "temporary": false,
-          "type": "password"
-        }
-      ],
-      "email": "guest@vunetsystems.com",
-      "emailVerified": false,
-      "enabled": true,
-      "firstName": "Admin",
-      "realmRoles": [
-        "admin",
-        "offline_access"
-      ],
-      "totp": false,
-      "attributes": {
-        "tenant_id": "${GUEST_USER_TENANT_ID:1}"
-      }
-    },
-    {
       "createdTimestamp": 1684205042,
       "username": "service-account-omniagent-client",
       "enabled": true,
