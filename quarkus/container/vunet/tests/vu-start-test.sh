@@ -10,7 +10,7 @@ fail=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fail=1; }
 # the stand-in writes its environment and arguments to a file
-printf '#!/bin/bash\nenv > "%s/env"\nprintf "%%s\\n" "$@" > "%s/args"\n' "$tmp" "$tmp" > "$tmp/kc"
+printf '#!/bin/bash\nenv > "%s/env"\nprintf "%%s" "${PASSWORD_PRIVATE_RSA_KEY:-}" > "%s/private"\nprintf "%%s\\n" "$@" > "%s/args"\n' "$tmp" "$tmp" "$tmp" > "$tmp/kc"
 chmod +x "$tmp/kc"
 run() { env -i PATH="$PATH" KC_SCRIPT="$tmp/kc" "$@" bash "$start" start-dev --import-realm >"$tmp/out" 2>&1; }
 got() { sed -n "s/^$1=//p" "$tmp/env"; }
@@ -42,6 +42,22 @@ for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
      && [ "$(got "${name}_FILE")" = "$tmp/$name" ] && ! grep -qF -e "$a" -e "$b" "$tmp/out"; then
     ok "the key goes on as variable and file ($name)"; else bad "the key goes on as variable and file ($name)"; fi
 done
+# The private key loses its two header lines, whichever header it has and however it comes; the public key keeps them.
+for head in "PRIVATE KEY" "RSA PRIVATE KEY"; do
+  for gap in '\n' ' '; do
+    a=$(rnd); b=$(rnd)
+    printf -- "-----BEGIN $head-----$gap%s$gap%s$gap-----END $head-----" "$a" "$b" > "$tmp/key"
+    how="$head, $([ "$gap" = ' ' ] && echo one line || echo lines)"
+    for given in "PASSWORD_PRIVATE_RSA_KEY_FILE=$tmp/key" "PASSWORD_PRIVATE_RSA_KEY=$(cat "$tmp/key")"; do
+      case $given in *_FILE=*) from=file ;; *) from=variable ;; esac
+      if run "$given" && [ "$(tr -d ' \n' < "$tmp/private")" = "$a$b" ] && ! grep -qF -e "$a" -e "$b" "$tmp/out"; then
+        ok "the private key goes on without header lines ($how, $from)"; else bad "the private key goes on without header lines ($how, $from)"; fi
+    done
+  done
+done
+v=$(rnd); pub="-----BEGIN PUBLIC KEY----- $v -----END PUBLIC KEY-----"
+if run "PASSWORD_PUBLIC_RSA_KEY=$pub" && [ "$(got PASSWORD_PUBLIC_RSA_KEY)" = "$pub" ]; then
+  ok "the public key goes on unchanged"; else bad "the public key goes on unchanged"; fi
 v=$(rnd); printf '%s' "$v" > "$tmp/setup"
 if run OIDC_SETUP_CLIENT_SECRET_FILE="$tmp/setup" && [ "$(got VU_OIDC_SETUP_ENABLED)" = true ] \
    && [ "$(got OIDC_SETUP_CLIENT_SECRET)" = "$v" ]; then ok "the set-up client is on with its file"; else bad "the set-up client is on with its file"; fi

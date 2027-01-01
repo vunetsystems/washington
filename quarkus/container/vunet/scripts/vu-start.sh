@@ -79,4 +79,15 @@ for name in PASSWORD_PUBLIC_RSA_KEY PASSWORD_PRIVATE_RSA_KEY; do
 done
 unset VALUE
 
+# The private key goes on without its two header lines: every version of the form plug-in takes it so, under either of
+# the two headers. The public key keeps its lines, the sign-in page takes it as it is.
+if [ -n "${PASSWORD_PRIVATE_RSA_KEY:-}" ]; then
+  key=$PASSWORD_PRIVATE_RSA_KEY
+  for mark in BEGIN END; do
+    for head in "PRIVATE KEY" "RSA PRIVATE KEY"; do key=${key//"-----$mark $head-----"/}; done
+  done
+  export "PASSWORD_PRIVATE_RSA_KEY=$key"
+  unset key
+fi
+
 exec "${KC_SCRIPT:-/opt/keycloak/bin/kc.sh}" "$@"
